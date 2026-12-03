@@ -1,7 +1,7 @@
 name: Create Release Tag
- 
+
 run-name: Create tag ${{ inputs.version }} from commit ${{ inputs.commit_id }} on ${{ inputs.branch }}
- 
+
 on:
   workflow_dispatch:
     inputs:
@@ -10,75 +10,70 @@ on:
         required: true
         default: develop
         type: string
- 
+
       commit_id:
         description: "Commit SHA to tag"
         required: true
         type: string
- 
+
       version:
         description: "Tag name (example: v1.0.0)"
         required: true
         type: string
- 
+
 permissions:
   contents: write
- 
+
 jobs:
   create-tag:
     name: Create Git Tag
-    runs-on: ubuntu-latest
+    runs-on: linux-x64-small
     timeout-minutes: 10
- 
+
     steps:
       - name: Checkout selected branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
         with:
           ref: ${{ inputs.branch }}
           fetch-depth: 0
- 
+
       - name: Fetch all branches and tags
         run: |
           git fetch --all --tags
- 
+
       - name: Validate tag format
         run: |
           if [[ ! "${{ inputs.version }}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Tag must be in format v1.0.0"
             exit 1
           fi
- 
+
       - name: Validate commit exists
         run: |
           git cat-file -e ${{ inputs.commit_id }}^{commit}
- 
+
       - name: Validate commit is in selected branch
         run: |
-          git branch -r --contains ${{ inputs.commit_id }} | grep "origin/${{ inputs.branch }}" >/dev/null || {
+          git branch -r --contains ${{ inputs.commit_id }} | grep "origin/${{ inputs.branch }}" > /dev/null || {
             echo "Commit does not belong to branch '${{ inputs.branch }}'"
             exit 1
           }
- 
+
       - name: Check if tag already exists
         run: |
-          if git rev-parse "${{ inputs.version }}" >/dev/null 2>&1; then
+          if git rev-parse "${{ inputs.version }}" > /dev/null 2>&1; then
             echo "Tag '${{ inputs.version }}' already exists."
             exit 1
           fi
- 
-      - name: Configure Git
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
- 
+
       - name: Create tag
         run: |
-          git tag -a "${{ inputs.version }}" "${{ inputs.commit_id }}" -m "Release ${{ inputs.version }}"
- 
+          git tag "${{ inputs.version }}" "${{ inputs.commit_id }}"
+
       - name: Push tag
         run: |
           git push origin "${{ inputs.version }}"
- 
+
       - name: Publish summary
         run: |
           {
